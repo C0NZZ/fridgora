@@ -1,9 +1,17 @@
 import vine from '@vinejs/vine'
+import { LOGIN_IDENTIFIER_PATTERN, USERNAME_PATTERN } from '#shared/local_credentials'
 import { externalAuthProviders } from '#services/auth_mode_service'
+
+const localIdentifier = () =>
+  vine.string().trim().regex(LOGIN_IDENTIFIER_PATTERN).optional().requiredIfMissing('email')
+
+const legacyEmail = () =>
+  vine.string().trim().email({ require_tld: false }).maxLength(255).optional()
 
 export const loginValidator = vine.compile(
   vine.object({
-    email: vine.string().trim().email({ require_tld: false }).maxLength(255),
+    username: localIdentifier(),
+    email: legacyEmail(),
     password: vine.string().minLength(1),
     rememberMe: vine.boolean().optional(),
   })
@@ -12,7 +20,7 @@ export const loginValidator = vine.compile(
 export const bootstrapAdminValidator = vine.compile(
   vine.object({
     displayName: vine.string().trim().minLength(1).maxLength(255),
-    email: vine.string().trim().email({ require_tld: false }).maxLength(255),
+    username: vine.string().trim().regex(USERNAME_PATTERN),
     password: vine.string().minLength(8),
     passwordConfirmation: vine.string().minLength(8),
   })
@@ -20,7 +28,8 @@ export const bootstrapAdminValidator = vine.compile(
 
 export const apiTokenLoginValidator = vine.compile(
   vine.object({
-    email: vine.string().trim().email({ require_tld: false }).maxLength(255),
+    username: localIdentifier(),
+    email: legacyEmail(),
     password: vine.string().minLength(1),
   })
 )

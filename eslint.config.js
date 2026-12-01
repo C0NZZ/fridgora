@@ -11,7 +11,10 @@ export default [
   {
     files: ['inertia/**/*.{ts,tsx}'],
     rules: {
-      '@adonisjs/no-backend-import-in-frontend': ['error', { allowed: ['#shared/money'] }],
+      '@adonisjs/no-backend-import-in-frontend': [
+        'error',
+        { allowed: ['#shared/money', '#shared/local_credentials'] },
+      ],
     },
   },
 ]

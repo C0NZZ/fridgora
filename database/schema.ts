@@ -651,7 +651,7 @@ export class UserInvitationSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['anonymizedAt', 'cardId', 'colorMode', 'createdAt', 'disabledAt', 'displayName', 'email', 'emailVerifiedAt', 'iban', 'ibanVerifiedAt', 'id', 'isDisabled', 'isKiosk', 'isPremium', 'keypadDisabled', 'keypadId', 'password', 'pendingEmail', 'pendingIban', 'phone', 'role', 'sendDailyReport', 'sendMailOnPurchase', 'showAllProducts', 'updatedAt'] as const
+  static $columns = ['anonymizedAt', 'cardId', 'colorMode', 'createdAt', 'disabledAt', 'displayName', 'email', 'emailVerifiedAt', 'iban', 'ibanVerifiedAt', 'id', 'isDisabled', 'isKiosk', 'isPremium', 'keypadDisabled', 'keypadId', 'password', 'pendingEmail', 'pendingIban', 'phone', 'role', 'sendDailyReport', 'sendMailOnPurchase', 'showAllProducts', 'updatedAt', 'username'] as const
   $columns = UserSchema.$columns
   @column.dateTime()
   declare anonymizedAt: DateTime | null
@@ -703,4 +703,6 @@ export class UserSchema extends BaseModel {
   declare showAllProducts: boolean | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+  @column()
+  declare username: string | null
 }

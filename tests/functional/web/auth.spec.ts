@@ -97,7 +97,7 @@ test.group('Web Auth - Bootstrap', (group) => {
     response.assertStatus(200)
   })
 
-  test('POST /setup/bootstrap creates first admin and redirects to /shop', async ({
+  test('POST /setup/bootstrap creates an admin without email who can sign in by username', async ({
     client,
     assert,
   }) => {
@@ -105,7 +105,7 @@ test.group('Web Auth - Bootstrap', (group) => {
       .post('/setup/bootstrap')
       .form({
         displayName: 'Bootstrap Admin',
-        email: 'bootstrap@local.test',
+        username: 'Bootstrap.Admin',
         password: 'supersecret123',
         passwordConfirmation: 'supersecret123',
       })
@@ -115,19 +115,27 @@ test.group('Web Auth - Bootstrap', (group) => {
     response.assertStatus(302)
     response.assertHeader('location', '/shop')
 
-    const created = await User.findBy('email', 'bootstrap@local.test')
-    assert.exists(created)
-    assert.equal(created!.role, 'admin')
+    const created = await User.findByOrFail('username', 'bootstrap.admin')
+    assert.equal(created.role, 'admin')
+    assert.isNull(created.email)
+
+    const login = await client
+      .post('/login')
+      .form({ username: 'BOOTSTRAP.ADMIN', password: 'supersecret123' })
+      .withCsrfToken()
+      .redirects(0)
+    login.assertStatus(302)
+    login.assertHeader('location', '/shop')
   })
 
   test('POST /setup/bootstrap rejects invalid payload', async ({ client, assert }) => {
     const response = await client
       .post('/setup/bootstrap')
       .form({
-        displayName: '',
-        email: 'invalid-email',
-        password: 'short',
-        passwordConfirmation: 'short',
+        displayName: 'Bootstrap Admin',
+        username: 'invalid@username',
+        password: 'supersecret123',
+        passwordConfirmation: 'supersecret123',
       })
       .withCsrfToken()
       .redirects(0)
@@ -156,7 +164,7 @@ test.group('Web Auth - Bootstrap', (group) => {
       .post('/setup/bootstrap')
       .form({
         displayName: 'Second Admin',
-        email: 'second-admin@local.test',
+        username: 'second-admin',
         password: 'supersecret123',
         passwordConfirmation: 'supersecret123',
       })

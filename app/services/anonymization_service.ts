@@ -69,6 +69,7 @@ export default class AnonymizationService {
       user.cardId = null
       user.keypadId = null
       user.password = null
+      user.username = null
       user.anonymizedAt = DateTime.utc()
       await user.useTransaction(trx).save()
 

@@ -1,7 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
-import { DateTime } from 'luxon'
 import User from '#models/user'
 import { bootstrapAdminValidator } from '#validators/auth'
 import AuditService from '#services/audit_service'
@@ -62,11 +61,12 @@ export default class BootstrapController {
       return User.create(
         {
           displayName: data.displayName,
-          email: data.email.trim().toLowerCase(),
+          username: data.username.toLowerCase(),
+          email: null,
           password: data.password,
           keypadId: nextKeypadId,
           role: 'admin',
-          emailVerifiedAt: DateTime.utc(),
+          emailVerifiedAt: null,
           pendingEmail: null,
         },
         { client: trx }
@@ -78,7 +78,7 @@ export default class BootstrapController {
     session.forget('__impersonation')
 
     await auth.use('web').login(user, true)
-    logger.info({ userId: user.id, email: user.email }, 'Bootstrap: first admin created')
+    logger.info({ userId: user.id, username: user.username }, 'Bootstrap: first admin created')
 
     await AuditService.log(user.id, 'user.registered', 'user', user.id, null, {
       via: 'bootstrap',

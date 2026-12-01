@@ -80,7 +80,9 @@ MAIL_ENABLED=false
 In this configuration `open` allows registration through the configured identity provider.
 `AUTH_LOCAL_ADMIN_ONLY` blocks public local registration and restricts password sign-in to
 administrators and kiosk devices. On a fresh installation, create the first administrator locally
-at `/setup/bootstrap`.
+at `/setup/bootstrap` with a username and password. No email address is required. Existing
+password-based administrators can sign in as `admin-<user ID>` or continue using their email.
+The Profile page shows the assigned username.
 
 OIDC users are identified by the issuer and subject, and can sign in even when the provider
 omits the email claim. A verified email may be stored as a contact address. Set
@@ -127,7 +129,7 @@ can enter a payout IBAN after reauthenticating through their configured sign-in 
 
 Expected behavior:
 
-- `/login`: renders local form (email/password/remember-me).
+- `/login`: renders local form (username or email, password, and remember-me).
 - `/login`: has links to `/forgot-password` and, when registration policy allows, `/register`.
 - `/register`: allowed/blocked by registration mode.
 - `/forgot-password`: available.

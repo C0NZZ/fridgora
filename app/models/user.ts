@@ -14,7 +14,7 @@ import Allergen from '#models/allergen'
 import UserAuthIdentity from '#models/user_auth_identity'
 
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
-  uids: ['email'],
+  uids: ['username', 'email'],
   passwordColumnName: 'password',
 })
 
@@ -27,6 +27,9 @@ export default class User extends compose(BaseModel, AuthFinder) {
 
   @column()
   declare displayName: string
+
+  @column()
+  declare username: string | null
 
   @column()
   declare email: string | null
@@ -132,6 +135,11 @@ export default class User extends compose(BaseModel, AuthFinder) {
 
   get isSupplier() {
     return this.role === 'supplier' || this.role === 'admin'
+  }
+
+  static verifyLocalCredentials(identifier: string, password: string) {
+    const uid = identifier.includes('@') ? identifier : identifier.toLowerCase()
+    return this.verifyCredentials(uid, password)
   }
 
   // Access tokens for API auth

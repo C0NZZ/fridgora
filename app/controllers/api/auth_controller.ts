@@ -70,7 +70,7 @@ export default class AuthController {
   /**
    * @token
    * @summary Obtain a personal API token
-   * @description Authenticates with email and password, returns a Bearer token valid for 30 days.
+   * @description Authenticates with a username or email and password, returns a Bearer token valid for 30 days.
    * @tag Auth
    * @requestBody <TokenLoginRequest>
    * @responseBody 200 - <TokenResponse>
@@ -78,10 +78,10 @@ export default class AuthController {
    * @noAuth true
    */
   async token({ request, response }: HttpContext) {
-    const { email, password } = await request.validateUsing(apiTokenLoginValidator)
+    const { username, email, password } = await request.validateUsing(apiTokenLoginValidator)
 
     try {
-      const user = await User.verifyCredentials(email, password)
+      const user = await User.verifyLocalCredentials(username ?? email ?? '', password)
       if (!this.authModes.allowsLocalCredentials(user)) {
         return response.unauthorized({ error: 'Invalid credentials.' })
       }

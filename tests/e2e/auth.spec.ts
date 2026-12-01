@@ -10,7 +10,7 @@ const { Client } = pg
  * Requires dev users seeded in the test DB (see global-setup.ts).
  *
  * Selectors used:
- *   #email        — InputText component (id maps directly to input)
+ *   #username        — InputText component (id maps directly to input)
  *   #password     — Password component (inputId maps to inner input)
  *   button[type="submit"] — submit button
  *   button:has(.pi-sign-out) — logout icon button in the nav bar
@@ -22,7 +22,7 @@ test.describe('Login page', () => {
   })
 
   test('shows login form with required fields', async ({ page }) => {
-    await expect(page.locator('#email')).toBeVisible()
+    await expect(page.locator('#username')).toBeVisible()
     await expect(page.locator('#password')).toBeVisible()
     await expect(page.locator('button[type="submit"]')).toBeVisible()
   })
@@ -43,7 +43,7 @@ test.describe('Login page', () => {
     await expect(page).toHaveURL(/\/login/)
   })
 
-  test('bootstrap page renders local-first setup when no admin exists', async ({ page }) => {
+  test('first admin can set up and sign in with a username and no email', async ({ page }) => {
     const client = new Client({
       host: process.env.DB_HOST ?? '127.0.0.1',
       port: Number(process.env.DB_PORT ?? 5432),
@@ -70,7 +70,20 @@ test.describe('Login page', () => {
 
       const submit = page.locator('button[type="submit"]')
       await expect(submit).toBeDisabled()
+      await page.locator('#bootstrapDisplayName').fill('E2E Local Admin')
+      await page.locator('#bootstrapUsername').fill('e2e-local-admin')
+      await page.locator('#bootstrapPassword').fill('supersecret123')
+      await page.locator('#bootstrapPasswordConfirmation').fill('supersecret123')
+      await expect(submit).toBeEnabled()
+      await submit.click()
+      await expect(page).toHaveURL(/\/shop$/)
+
+      await page.context().clearCookies()
+      await page.goto('/login')
+      await fillLoginForm(page, 'E2E-LOCAL-ADMIN', 'supersecret123')
+      await expect(page).toHaveURL(/\/shop$/)
     } finally {
+      await client.query("DELETE FROM users WHERE username = 'e2e-local-admin'")
       if (result.rows.length > 0) {
         await client.query("UPDATE users SET role = 'admin' WHERE id = ANY($1::int[])", [
           result.rows.map((row) => row.id),
@@ -87,15 +100,16 @@ test.describe('Login page', () => {
     await expect(page.locator('[role="alert"]')).toBeVisible()
   })
 
-  test('invalid email format keeps submit disabled and shows inline hint', async ({ page }) => {
-    const emailInput = page.locator('#email')
+  test('invalid login identifier keeps submit disabled and shows inline hint', async ({ page }) => {
+    const usernameInput = page.locator('#username')
     const passwordInput = page.locator('#password')
     const submitButton = page.locator('button[type="submit"]')
 
-    await emailInput.fill('admin')
+    await usernameInput.fill('admin with spaces')
     await passwordInput.fill('admin123')
 
     await expect(submitButton).toBeDisabled()
+    await expect(page.getByText('Použijte nejvýše 255 znaků bez mezer.')).toBeVisible()
     await expect(page).toHaveURL(/\/login/)
   })
 

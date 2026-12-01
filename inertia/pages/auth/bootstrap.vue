@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { USERNAME_PATTERN } from '#shared/local_credentials'
 import {
   providerIcon,
   providerLabel,
@@ -29,15 +30,17 @@ const page = usePage<SharedProps>()
 
 const form = useForm({
   displayName: '',
-  email: '',
+  username: '',
   password: '',
   passwordConfirmation: '',
 })
 
-const displayNameMissing = computed(() => form.displayName.trim().length === 0)
-const emailInvalid = computed(() => {
-  if (form.email.length === 0) return false
-  return !/.+@.+/.test(form.email.trim())
+const displayNameInvalid = computed(
+  () => !form.displayName.trim() || form.displayName.trim().length > 255
+)
+const usernameInvalid = computed(() => {
+  if (form.username.length === 0) return false
+  return !USERNAME_PATTERN.test(form.username.trim())
 })
 const passwordTooShort = computed(() => form.password.length > 0 && form.password.length < 8)
 const confirmationTooShort = computed(
@@ -57,16 +60,16 @@ const getFieldInvalid = (field: string) => !!getFieldError(field)
 const firstErrorMessage = computed(
   () =>
     getFieldError('displayName') ||
-    getFieldError('email') ||
+    getFieldError('username') ||
     getFieldError('password') ||
     getFieldError('passwordConfirmation')
 )
 const submitDisabled = computed(
   () =>
     form.processing ||
-    displayNameMissing.value ||
-    form.email.trim().length === 0 ||
-    emailInvalid.value ||
+    displayNameInvalid.value ||
+    form.username.trim().length === 0 ||
+    usernameInvalid.value ||
     form.password.length < 8 ||
     form.passwordConfirmation.length < 8 ||
     form.password !== form.passwordConfirmation
@@ -76,11 +79,13 @@ function providerHref(provider: ExternalAuthProvider): string {
 }
 
 function submit() {
+  if (submitDisabled.value) return
+
   form.post(appPath('/setup/bootstrap'), {
     onError: (errors) => {
       const firstError =
         errors.displayName ||
-        errors.email ||
+        errors.username ||
         errors.password ||
         errors.passwordConfirmation ||
         t('auth.bootstrap_invalid')
@@ -125,26 +130,29 @@ function submit() {
                 v-model="form.displayName"
                 :invalid="getFieldInvalid('displayName')"
                 autocomplete="name"
+                maxlength="255"
                 :placeholder="t('auth.bootstrap_display_name_placeholder')"
               />
             </div>
 
             <div class="flex flex-col gap-2">
               <label
-                for="bootstrapEmail"
+                for="bootstrapUsername"
                 class="text-sm font-medium text-gray-700 dark:text-zinc-300"
               >
-                {{ t('auth.bootstrap_email') }}
+                {{ t('auth.username') }}
               </label>
               <InputText
-                id="bootstrapEmail"
-                v-model="form.email"
-                :invalid="getFieldInvalid('email') || emailInvalid"
-                autocomplete="email"
-                :placeholder="t('auth.bootstrap_email_placeholder')"
+                id="bootstrapUsername"
+                v-model="form.username"
+                :invalid="getFieldInvalid('username') || usernameInvalid"
+                autocomplete="username"
+                autocapitalize="none"
+                :spellcheck="false"
+                :placeholder="t('auth.username_placeholder')"
               />
-              <small v-if="emailInvalid" class="text-red-300">
-                {{ t('auth.email_invalid') }}
+              <small v-if="usernameInvalid" class="text-red-300">
+                {{ t('auth.username_invalid') }}
               </small>
             </div>
 

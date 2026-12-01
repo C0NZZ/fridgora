@@ -19,7 +19,9 @@ export interface OrderCreateRequest {
 }
 
 export interface TokenLoginRequest {
-  email: string
+  /** Supply a username or an email address. */
+  username?: string
+  email?: string
   password: string
 }
 

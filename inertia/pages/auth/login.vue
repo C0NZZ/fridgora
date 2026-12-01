@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LOGIN_IDENTIFIER_PATTERN } from '#shared/local_credentials'
 import {
   providerIcon,
   providerLabel,
@@ -31,35 +32,39 @@ const appPath = useAppPath()
 const page = usePage<SharedProps>()
 
 const form = useForm({
-  email: '',
+  username: '',
   password: '',
   rememberMe: false,
   returnTo: props.returnTo ?? '',
 })
 
-const emailInvalid = computed(() => {
-  if (form.email.length === 0) return false
-  return !/.+@.+/.test(form.email.trim())
+const usernameInvalid = computed(() => {
+  if (form.username.length === 0) return false
+  return !LOGIN_IDENTIFIER_PATTERN.test(form.username.trim())
 })
 const flashInputErrorsBag = computed(
   () =>
     (((page.props.flash as any)?.inputErrorsBag ?? {}) as Record<string, string[] | undefined>) ||
     {}
 )
-const emailError = computed(() => form.errors.email || flashInputErrorsBag.value.email?.[0])
+const usernameError = computed(
+  () => form.errors.username || flashInputErrorsBag.value.username?.[0]
+)
 const passwordError = computed(
   () => form.errors.password || flashInputErrorsBag.value.password?.[0]
 )
-const firstErrorMessage = computed(() => emailError.value || passwordError.value)
+const firstErrorMessage = computed(() => usernameError.value || passwordError.value)
 const submitDisabled = computed(
   () =>
     form.processing ||
-    form.email.trim().length === 0 ||
-    emailInvalid.value ||
+    form.username.trim().length === 0 ||
+    usernameInvalid.value ||
     form.password.length === 0
 )
 
 function submit() {
+  if (submitDisabled.value) return
+
   form.post(appPath('/login'), {
     onFinish: () => form.reset('password'),
   })
@@ -83,19 +88,21 @@ function providerHref(provider: ExternalAuthProvider): string {
 
           <template v-if="localEnabled !== false">
             <div class="flex flex-col gap-2">
-              <label for="email" class="text-sm font-medium text-gray-700 dark:text-zinc-300">
-                {{ t('auth.bootstrap_email') }}
+              <label for="username" class="text-sm font-medium text-gray-700 dark:text-zinc-300">
+                {{ t('auth.login_identifier') }}
               </label>
               <InputText
-                id="email"
-                v-model="form.email"
-                :invalid="!!emailError || emailInvalid"
-                autocomplete="email"
+                id="username"
+                v-model="form.username"
+                :invalid="!!usernameError || usernameInvalid"
+                autocomplete="username"
+                autocapitalize="none"
+                :spellcheck="false"
                 autofocus
-                :placeholder="t('auth.bootstrap_email_placeholder')"
+                :placeholder="t('auth.login_identifier_placeholder')"
               />
-              <small v-if="emailInvalid" class="text-red-300">
-                {{ t('auth.email_invalid') }}
+              <small v-if="usernameInvalid" class="text-red-300">
+                {{ t('auth.login_identifier_invalid') }}
               </small>
             </div>
 

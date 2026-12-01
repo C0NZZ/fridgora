@@ -57,17 +57,19 @@ export default class LoginController {
       )
     }
 
-    const { email, password, rememberMe } = await request.validateUsing(loginValidator)
+    const { username, email, password, rememberMe } = await request.validateUsing(loginValidator)
+
+    const identifier = username ?? email ?? ''
 
     try {
-      const user = await User.verifyCredentials(email, password)
+      const user = await User.verifyLocalCredentials(identifier, password)
       if (!this.authModes.allowsLocalCredentials(user)) {
         session.flash('alert', { type: 'danger', message: i18n.t('messages.login_failed') })
         return response.redirect('/login')
       }
 
       if (user.isDisabled) {
-        logger.warn({ userId: user.id, email }, 'Login denied: account disabled')
+        logger.warn({ userId: user.id, identifier }, 'Login denied: account disabled')
         session.flash('alert', { type: 'danger', message: i18n.t('messages.account_disabled') })
         return response.redirect('/login')
       }
@@ -77,7 +79,7 @@ export default class LoginController {
       session.forget('__impersonation')
 
       await auth.use('web').login(user, !!rememberMe)
-      logger.info({ userId: user.id, email }, 'Password login success')
+      logger.info({ userId: user.id, identifier }, 'Password login success')
       await AuditService.log(user.id, 'user.login', 'user', user.id, null, {
         via: 'password',
         ip: request.ip(),
@@ -93,7 +95,7 @@ export default class LoginController {
       const returnTo = normalizeInternalReturnTo(request.input('returnTo'), '/shop')
       return response.redirect(returnTo)
     } catch {
-      logger.warn({ email }, 'Password login failed: invalid credentials')
+      logger.warn({ identifier }, 'Password login failed: invalid credentials')
       session.flash('alert', { type: 'danger', message: i18n.t('messages.login_failed') })
       return response.redirect('/login')
     }

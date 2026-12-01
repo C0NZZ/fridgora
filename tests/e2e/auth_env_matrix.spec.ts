@@ -84,7 +84,7 @@ test.describe('Auth ENV matrix smoke', () => {
     await page.goto('/login')
     await expect(page.locator('a[href="/auth/microsoft/redirect"]')).toBeVisible()
     await expect(page.locator('a[href="/auth/discord/redirect"]')).toBeVisible()
-    await expect(page.locator('#email')).toHaveCount(0)
+    await expect(page.locator('#username')).toHaveCount(0)
 
     const register = await request.get('/register', { maxRedirects: 0 })
     expect(register.status()).toBe(302)
@@ -112,7 +112,7 @@ test.describe('Auth ENV matrix smoke', () => {
     expect(loginResp.status()).toBe(200)
 
     await page.goto('/login')
-    await expect(page.locator('#email')).toBeVisible()
+    await expect(page.locator('#username')).toBeVisible()
     await expect(page.locator('#password')).toBeVisible()
     await expect(page.locator('a[href="/auth/microsoft/redirect"]')).toBeVisible()
 

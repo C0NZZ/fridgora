@@ -23,11 +23,23 @@ test.group('API Auth - Token', (group) => {
     }
   })
 
-  test('can get token with valid email/password', async ({ client, assert }) => {
-    await UserFactory.merge({ email: 'apiuser@example.com', password: 'password123' }).create()
+  test('an admin without an email can get a token with a username', async ({ client }) => {
+    await UserFactory.apply('admin').merge({ username: 'fridge-admin', email: null }).create()
 
     const response = await client.post('/api/v1/auth/token').json({
-      email: 'apiuser@example.com',
+      username: 'FRIDGE-ADMIN',
+      password: 'password123',
+    })
+
+    response.assertStatus(200)
+    response.assertBodyContains({ user: { email: null, role: 'admin' } })
+  })
+
+  test('still accepts existing mixed-case email credentials', async ({ client, assert }) => {
+    await UserFactory.merge({ email: 'ApiUser@example.com', password: 'password123' }).create()
+
+    const response = await client.post('/api/v1/auth/token').json({
+      email: 'ApiUser@example.com',
       password: 'password123',
     })
 

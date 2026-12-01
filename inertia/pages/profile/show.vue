@@ -28,6 +28,7 @@ const appPath = useAppPath()
 interface UserData {
   id: number
   displayName: string
+  username: string | null
   email: string | null
   pendingEmail: string | null
   emailVerifiedAt: string | null
@@ -651,6 +652,13 @@ onMounted(() => {
                   class="text-red-600 dark:text-red-400"
                   >{{ profileFieldErrors.displayName }}</small
                 >
+              </div>
+
+              <div v-if="user.username">
+                <p class="mb-1 text-sm font-medium text-gray-700 dark:text-zinc-300">
+                  {{ t('auth.username') }}
+                </p>
+                <p>{{ user.username }}</p>
               </div>
 
               <div v-if="mailEnabled || user.email">

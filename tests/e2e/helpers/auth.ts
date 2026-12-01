@@ -25,7 +25,7 @@ async function completeBootstrapIfNeeded(page: Page) {
 
   await expect(page.locator('#bootstrapDisplayName')).toBeVisible()
   await page.locator('#bootstrapDisplayName').fill('Bootstrap E2E Admin')
-  await page.locator('#bootstrapEmail').fill('bootstrap-e2e-admin@localhost')
+  await page.locator('#bootstrapUsername').fill('bootstrap-e2e-admin')
   await page.locator('#bootstrapPassword').fill(bootstrapPassword)
   await page.locator('#bootstrapPasswordConfirmation').fill(bootstrapPassword)
   await page.locator('button[type="submit"]').click()
@@ -58,28 +58,28 @@ export async function ensureLoginPage(page: Page) {
   }
 
   if (/\/login(?:\?|$)/.test(page.url())) {
-    const emailInput = page.locator('#email')
+    const usernameInput = page.locator('#username')
     try {
-      await expect(emailInput).toBeVisible({ timeout: 10_000 })
+      await expect(usernameInput).toBeVisible({ timeout: 10_000 })
     } catch {
       // In rare startup races the login shell renders before the JS app hydrates.
       // Reload once to force a clean render before failing.
       await page.reload({ waitUntil: 'domcontentloaded' })
-      await expect(emailInput).toBeVisible({ timeout: 10_000 })
+      await expect(usernameInput).toBeVisible({ timeout: 10_000 })
     }
   }
 }
 
 export async function fillLoginForm(page: Page, email: string, password: string) {
-  const emailInput = page.locator('#email')
+  const usernameInput = page.locator('#username')
   const passwordInput = page.locator('#password')
   const submitButton = page.locator('button[type="submit"]')
 
-  await expect(emailInput).toBeVisible()
+  await expect(usernameInput).toBeVisible()
   await expect(passwordInput).toBeVisible()
   await expect(submitButton).toBeVisible()
 
-  await emailInput.fill(email)
+  await usernameInput.fill(email)
   await passwordInput.fill(password)
   await expect(submitButton).toBeEnabled({ timeout: 10_000 })
   await submitButton.click()
