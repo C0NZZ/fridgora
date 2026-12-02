@@ -1,5 +1,7 @@
 {
   "title": "Invoices",
+  "cospend_notice": "New purchases are billed through Nextcloud Cospend. Existing Fridgora invoices are still handled in Fridgora.",
+  "cospend_open_project": "Open Cospend project",
   "my_invoices": "My invoices",
   "mark_paid": "Mark as paid",
   "cancel_paid": "Cancel",

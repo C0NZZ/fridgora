@@ -3,6 +3,9 @@ import { PUBLIC_USER_COLUMNS } from '#helpers/public_user'
 import Order from '#models/order'
 import db from '@adonisjs/lucid/services/db'
 import AuditService from '#services/audit_service'
+import CospendService from '#services/cospend_service'
+import getCospendConfig from '#config/cospend'
+import { multiplyMoney } from '#shared/money'
 
 type OrderChannel = 'web' | 'kiosk' | 'scanner'
 
@@ -80,12 +83,20 @@ export default class OrderService {
       delivery.amountLeft -= 1
       await delivery.save()
 
+      const config = getCospendConfig()
+      const bills = config
+        ? await new CospendService(config).recordPurchases(trx, buyerId, [
+            { supplierId: delivery.supplierId, amount: delivery.price },
+          ])
+        : null
+
       const order = await Order.create(
         {
           buyerId,
           deliveryId: delivery.id,
           channel,
           unitPrice: delivery.price,
+          cospendBillId: bills?.get(delivery.supplierId) ?? null,
         },
         { client: trx }
       )
@@ -232,6 +243,21 @@ export default class OrderService {
         }
       }
 
+      const config = getCospendConfig()
+      const bills = config
+        ? await new CospendService(config).recordPurchases(
+            trx,
+            buyerId,
+            [...requestedByDelivery].map(([deliveryId, quantity]) => {
+              const delivery = deliveryMap.get(deliveryId)!
+              return {
+                supplierId: delivery.supplierId,
+                amount: multiplyMoney(delivery.price, quantity),
+              }
+            })
+          )
+        : null
+
       for (const [deliveryId, quantity] of requestedByDelivery) {
         const delivery = deliveryMap.get(deliveryId)!
 
@@ -240,7 +266,13 @@ export default class OrderService {
 
         for (let q = 0; q < quantity; q++) {
           const order = await Order.create(
-            { buyerId, deliveryId, channel, unitPrice: delivery.price },
+            {
+              buyerId,
+              deliveryId,
+              channel,
+              unitPrice: delivery.price,
+              cospendBillId: bills?.get(delivery.supplierId) ?? null,
+            },
             { client: trx }
           )
           orders.push(order)
@@ -289,8 +321,10 @@ export default class OrderService {
 
     if (filters?.invoiced === 'yes') {
       ordersQuery.whereNotNull('invoiceId')
+    } else if (filters?.invoiced === 'cospend') {
+      ordersQuery.whereNotNull('cospendBillId')
     } else if (filters?.invoiced === 'no') {
-      ordersQuery.whereNull('invoiceId')
+      ordersQuery.whereNull('invoiceId').whereNull('cospendBillId')
     }
 
     const orders = await ordersQuery.paginate(page, perPage)
@@ -302,7 +336,7 @@ export default class OrderService {
           db.rawQuery('COUNT(*)::int as total_orders'),
           db.rawQuery('COALESCE(SUM(orders.unit_price), 0)::numeric as total_spend'),
           db.rawQuery(
-            'COALESCE(SUM(CASE WHEN orders.invoice_id IS NULL THEN orders.unit_price ELSE 0 END), 0)::numeric as total_uninvoiced'
+            'COALESCE(SUM(CASE WHEN orders.invoice_id IS NULL AND orders.cospend_bill_id IS NULL THEN orders.unit_price ELSE 0 END), 0)::numeric as total_uninvoiced'
           )
         )
 
@@ -313,8 +347,10 @@ export default class OrderService {
 
       if (filters?.invoiced === 'yes') {
         query.whereNotNull('invoiceId')
+      } else if (filters?.invoiced === 'cospend') {
+        query.whereNotNull('cospendBillId')
       } else if (filters?.invoiced === 'no') {
-        query.whereNull('invoiceId')
+        query.whereNull('invoiceId').whereNull('cospendBillId')
       }
 
       return query

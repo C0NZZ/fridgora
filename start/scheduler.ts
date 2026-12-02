@@ -1,3 +1,5 @@
+import getCospendConfig from '#config/cospend'
+import CospendService from '#services/cospend_service'
 import scheduler from 'adonisjs-scheduler/services/main'
 import NotificationService from '#services/notification_service'
 import RecommendationService from '#services/recommendation_service'
@@ -124,4 +126,16 @@ scheduler
     }
   })
   .everyTwoMinutes()
+  .withoutOverlapping()
+
+scheduler
+  .call(async () => {
+    try {
+      const config = getCospendConfig()
+      if (config) await new CospendService(config).processDue()
+    } catch (error) {
+      logger.error({ err: error }, 'Failed to sync Cospend bills')
+    }
+  })
+  .everyMinute()
   .withoutOverlapping()

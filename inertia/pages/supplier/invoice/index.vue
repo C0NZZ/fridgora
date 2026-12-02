@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CospendBillingNotice from '~/components/CospendBillingNotice.vue'
 import { sumMoney } from '#shared/money'
 import { useAppPath } from '~/composables/use_app_path'
 import { computed } from 'vue'
@@ -22,7 +23,7 @@ interface UninvoicedGroup {
   totalCost: number
 }
 
-const props = defineProps<{ uninvoiced: UninvoicedGroup[] }>()
+const props = defineProps<{ uninvoiced: UninvoicedGroup[]; cospendProjectUrl: string | null }>()
 const confirm = useAppConfirm()
 const { t } = useI18n()
 
@@ -81,6 +82,8 @@ function generateInvoiceForBuyer(
         @click="generateInvoices"
       />
     </div>
+
+    <CospendBillingNotice v-if="cospendProjectUrl" :projectUrl="cospendProjectUrl" />
 
     <Message v-if="uninvoiced.length === 0" severity="info" :closable="false">
       {{ t('supplier.invoice_no_orders') }}

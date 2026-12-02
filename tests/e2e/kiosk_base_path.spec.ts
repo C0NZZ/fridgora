@@ -59,5 +59,26 @@ test('signs in, buys a basket and logs out under a nested mount', async ({ page 
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(`${MOUNTED_APP_URL}/`)
   await expect(page.getByRole('link', { name: /sign in|přihlásit/i })).toBeVisible()
+  await page.goto(`${MOUNTED_APP_URL}/login`)
+  await fillLoginForm(page, 'customer@localhost', 'customer123')
+  await expect(page).toHaveURL(`${MOUNTED_APP_URL}/shop`)
+  await page.goto(`${MOUNTED_APP_URL}/orders`)
+  await expect(page.getByRole('row').getByText('Cospend', { exact: true })).toBeVisible()
+
   expect(rootRequests).toEqual([])
+})
+
+test('invoice pages link to Cospend when it handles new purchases', async ({ page }) => {
+  await page.goto(`${MOUNTED_APP_URL}/login`)
+  await fillLoginForm(page, 'admin@localhost', 'admin123')
+  await expect(page).toHaveURL(`${MOUNTED_APP_URL}/shop`)
+
+  for (const path of ['/invoices', '/supplier/invoice']) {
+    await page.goto(`${MOUNTED_APP_URL}${path}`)
+    await expect(page.getByText('Nové nákupy se účtují', { exact: false })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Otevřít projekt v Cospendu' })).toHaveAttribute(
+      'href',
+      'https://cloud.example.test/index.php/apps/cospend/p/test-fridge'
+    )
+  }
 })

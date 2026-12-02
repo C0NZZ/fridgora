@@ -1,3 +1,4 @@
+import CospendService from '#services/cospend_service'
 import { sumMoney } from '#shared/money'
 import { DateTime } from 'luxon'
 import Delivery from '#models/delivery'
@@ -198,7 +199,7 @@ export default class DeliveryService {
           // could deadlock against it.
           .orderBy('id', 'asc')
           .forUpdate()
-          .select('id')
+          .select('id', 'cospend_bill_id', 'unit_price')
 
         if (uninvoiced.length > 0) {
           const repriced = await trx
@@ -214,6 +215,13 @@ export default class DeliveryService {
               price_correction_id: correction.id,
               updated_at: new Date(),
             })
+          await CospendService.adjustBills(
+            trx,
+            uninvoiced.map((row) => ({
+              billId: row.cospend_bill_id,
+              delta: input.price - Number(row.unit_price),
+            }))
+          )
           repricedOrderIds = uninvoiced.map((row) => Number(row.id))
           correction.repricedOrderCount = Array.isArray(repriced)
             ? repriced.length

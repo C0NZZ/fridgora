@@ -25,6 +25,7 @@ interface OrderRow {
     supplier: { displayName: string }
   }
   invoiceId: number | null
+  cospendBillId: number | null
 }
 
 interface PaginatedOrders {
@@ -71,6 +72,7 @@ const invoicedOptions = [
   { label: t('common.all'), value: ALL },
   { label: t('orders.filter_invoiced_yes'), value: 'yes' },
   { label: t('orders.filter_invoiced_no'), value: 'no' },
+  { label: t('orders.cospend_billing'), value: 'cospend' },
 ]
 
 function buildFilterParams() {
@@ -280,6 +282,12 @@ function channelLabel(channel: string) {
             v-if="data.invoiceId"
             :value="'#' + data.invoiceId"
             severity="success"
+            class="text-xs"
+          />
+          <Tag
+            v-else-if="data.cospendBillId"
+            :value="t('orders.cospend_billing')"
+            severity="info"
             class="text-xs"
           />
           <Tag v-else :value="t('common.not_invoiced')" severity="warn" class="text-xs" />

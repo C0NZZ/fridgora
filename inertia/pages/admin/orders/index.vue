@@ -24,6 +24,7 @@ interface OrderRow {
   channel: string
   createdAt: string
   invoiceId: number | null
+  cospendBillId: number | null
   buyer: { displayName: string }
   unitPrice: number
   originalUnitPrice: number | null
@@ -79,6 +80,7 @@ const invoicedOptions = [
   { label: t('common.all'), value: ALL },
   { label: t('orders.filter_invoiced_yes'), value: 'yes' },
   { label: t('orders.filter_invoiced_no'), value: 'no' },
+  { label: t('orders.cospend_billing'), value: 'cospend' },
 ]
 const buyerOptions = computed(() => [{ id: ALL, displayName: t('common.all') }, ...props.buyers])
 const supplierOptions = computed(() => [
@@ -278,6 +280,12 @@ function storno(orderId: number) {
             v-if="data.invoiceId"
             :value="`#${data.invoiceId}`"
             severity="success"
+            class="text-xs"
+          />
+          <Tag
+            v-else-if="data.cospendBillId"
+            :value="t('orders.cospend_billing')"
+            severity="info"
             class="text-xs"
           />
           <span v-else class="text-xs text-gray-400 dark:text-zinc-500">—</span>

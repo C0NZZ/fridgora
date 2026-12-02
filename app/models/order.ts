@@ -20,6 +20,9 @@ export default class Order extends BaseModel {
   declare invoiceId: number | null
 
   @column()
+  declare cospendBillId: number | null
+
+  @column()
   declare channel: 'web' | 'kiosk' | 'scanner'
 
   /** Price the buyer pays for this unit — snapshotted, see the add_unit_price migration. */

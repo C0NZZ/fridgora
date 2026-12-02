@@ -1,3 +1,4 @@
+import getCospendConfig from '#config/cospend'
 import type { HttpContext } from '@adonisjs/core/http'
 import { resolvePage } from '#helpers/pagination'
 import { listRedirectUrl } from '#helpers/list_redirect'
@@ -42,6 +43,7 @@ export default class InvoicesController {
       invoices: invoices.serialize(),
       filters: { status: status || '', sortBy: sortBy || '', sortOrder: sortOrder || '' },
       confirmInvoice,
+      cospendProjectUrl: getCospendConfig()?.projectUrl ?? null,
     })
   }
 

@@ -15,6 +15,7 @@ export default class InvoiceService {
       // Find all uninvoiced orders for this supplier's deliveries, grouped by buyer
       const groups = await Order.query({ client: trx })
         .whereNull('invoiceId')
+        .whereNull('cospendBillId')
         .whereHas('delivery', (q) => {
           q.where('supplierId', supplierId)
         })
@@ -61,6 +62,7 @@ export default class InvoiceService {
         const orderIds = orders.map((o) => o.id)
         await Order.query({ client: trx })
           .whereNull('invoiceId')
+          .whereNull('cospendBillId')
           .whereIn('id', orderIds)
           .update({ invoiceId: invoice.id })
 
@@ -93,6 +95,7 @@ export default class InvoiceService {
       .join('products', 'deliveries.product_id', 'products.id')
       .where('deliveries.supplier_id', supplierId)
       .whereNull('orders.invoice_id')
+      .whereNull('orders.cospend_bill_id')
       .select(
         'users.id as buyer_id',
         'users.display_name as buyer_name',
@@ -319,6 +322,7 @@ export default class InvoiceService {
     return db.transaction(async (trx) => {
       const orders = await Order.query({ client: trx })
         .whereNull('invoiceId')
+        .whereNull('cospendBillId')
         .where('buyerId', buyerId)
         .whereHas('delivery', (q) => {
           q.where('supplierId', supplierId)
@@ -350,6 +354,7 @@ export default class InvoiceService {
       const orderIds = orders.map((o) => o.id)
       await Order.query({ client: trx })
         .whereNull('invoiceId')
+        .whereNull('cospendBillId')
         .whereIn('id', orderIds)
         .update({ invoiceId: invoice.id })
 
@@ -375,6 +380,7 @@ export default class InvoiceService {
     return db.transaction(async (trx) => {
       const allOrders = await Order.query({ client: trx })
         .whereNull('invoiceId')
+        .whereNull('cospendBillId')
         .where('buyerId', buyerId)
         .preload('delivery')
         .orderBy('id', 'asc')
@@ -414,6 +420,7 @@ export default class InvoiceService {
         const orderIds = orders.map((o) => o.id)
         await Order.query({ client: trx })
           .whereNull('invoiceId')
+          .whereNull('cospendBillId')
           .whereIn('id', orderIds)
           .update({ invoiceId: invoice.id })
 
@@ -444,6 +451,7 @@ export default class InvoiceService {
       .from('orders')
       .whereIn('buyer_id', buyerIds)
       .whereNull('invoice_id')
+      .whereNull('cospend_bill_id')
       .distinct('buyer_id')
       .select('buyer_id')
 

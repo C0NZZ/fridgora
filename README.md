@@ -148,6 +148,7 @@ gh attestation verify oci://docker.io/houbystudio/fridgora:<version> --repo houb
 | -------------------------------------------------- | ------------------------------------------------------------------- |
 | [Deployment](docs/deployment.md)                   | Production setup, secrets, releases, verifying images, all env vars |
 | [Authentication scenarios](docs/auth-scenarios.md) | Local accounts, SSO, invitations and how the env options combine    |
+| [Nextcloud Cospend](docs/cospend.md)               | Settle fridge purchases in a Cospend project                        |
 | [MCP server](docs/mcp.md)                          | Connecting Claude and other AI assistants                           |
 | [Product images](docs/product-images.md)           | The image pipeline, background removal and Open Food Facts          |
 | [Testing reference](docs/testing-reference.md)     | The test suite and how to work with it                              |

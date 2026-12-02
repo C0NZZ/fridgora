@@ -1,3 +1,4 @@
+import CospendService from '#services/cospend_service'
 import User from '#models/user'
 import { isReservedUserKeypadId } from '#helpers/kiosk_codes'
 import Order from '#models/order'
@@ -410,8 +411,10 @@ export default class AdminService {
 
     if (filters?.invoiced === 'yes') {
       query.whereNotNull('invoiceId')
+    } else if (filters?.invoiced === 'cospend') {
+      query.whereNotNull('cospendBillId')
     } else if (filters?.invoiced === 'no') {
-      query.whereNull('invoiceId')
+      query.whereNull('invoiceId').whereNull('cospendBillId')
     }
 
     if (filters?.buyerId) {
@@ -496,7 +499,9 @@ export default class AdminService {
       // amountLeft and quietly lose a unit of stock.
       await trx.from('deliveries').where('id', order.deliveryId).increment('amount_left', 1)
 
-      // Delete the order
+      await CospendService.adjustBills(trx, [
+        { billId: order.cospendBillId, delta: -order.unitPrice },
+      ])
       await order.useTransaction(trx).delete()
 
       // The order row is gone after this — the log is the only record of what was cancelled.

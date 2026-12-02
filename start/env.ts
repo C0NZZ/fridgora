@@ -20,6 +20,13 @@ export default await Env.create(new URL('../', import.meta.url), {
   APP_NAME: Env.schema.string.optional(),
   CURRENCY: Env.schema.string.optional(),
 
+  COSPEND_ENABLED: Env.schema.boolean.optional(),
+  COSPEND_NEXTCLOUD_URL: Env.schema.string.optional({ format: 'url', tld: false }),
+  COSPEND_PROJECT_ID: Env.schema.string.optional(),
+  COSPEND_USERNAME: Env.schema.string.optional(),
+  COSPEND_APP_PASSWORD: Env.schema.string.optional(),
+  COSPEND_BILL_PREFIX: Env.schema.string.optional(),
+
   /**
    * Pins the Inertia asset version instead of hashing the Vite manifest. Leave unset in
    * production so a deploy still forces clients onto the new bundle; set it (e.g. to a

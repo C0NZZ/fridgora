@@ -1,3 +1,4 @@
+import getCospendConfig from '#config/cospend'
 import type { HttpContext } from '@adonisjs/core/http'
 import User from '#models/user'
 import InvoiceService from '#services/invoice_service'
@@ -9,7 +10,10 @@ export default class InvoiceController {
     const invoiceService = new InvoiceService()
     const uninvoiced = await invoiceService.getUninvoicedSummary(auth.user!.id)
 
-    return inertia.render('supplier/invoice/index', { uninvoiced })
+    return inertia.render('supplier/invoice/index', {
+      uninvoiced,
+      cospendProjectUrl: getCospendConfig()?.projectUrl ?? null,
+    })
   }
 
   async generate({ auth, response, session, i18n }: HttpContext) {

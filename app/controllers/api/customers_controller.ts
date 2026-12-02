@@ -75,7 +75,7 @@ export default class CustomersController {
         db.rawQuery('COUNT(*)::int as order_count'),
         db.rawQuery('COALESCE(SUM(orders.unit_price), 0)::numeric as total_spend'),
         db.rawQuery(
-          'COALESCE(SUM(CASE WHEN orders.invoice_id IS NULL THEN orders.unit_price ELSE 0 END), 0)::numeric as uninvoiced_spend'
+          'COALESCE(SUM(CASE WHEN orders.invoice_id IS NULL AND orders.cospend_bill_id IS NULL THEN orders.unit_price ELSE 0 END), 0)::numeric as uninvoiced_spend'
         ),
         db.rawQuery('MAX(orders.created_at) as last_order_at')
       )

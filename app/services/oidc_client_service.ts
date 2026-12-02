@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { oidcIdentityKey } from '#services/oidc_identity_key'
 import * as oidc from 'openid-client'
 import type { HttpContext } from '@adonisjs/core/http'
 import env from '#start/env'
@@ -137,9 +137,7 @@ export default class OidcClientService {
       userInfo.name ?? userInfo.preferred_username ?? claims.name ?? claims.preferred_username
 
     return {
-      providerUserId: createHash('sha256')
-        .update(JSON.stringify([claims.iss, claims.sub]))
-        .digest('hex'),
+      providerUserId: oidcIdentityKey(claims.iss, claims.sub),
       email:
         typeof email === 'string' && email.length <= 255 && /^[^\s@]+@[^\s@]+$/.test(email)
           ? email

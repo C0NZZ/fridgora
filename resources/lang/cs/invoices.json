@@ -1,5 +1,7 @@
 {
   "title": "Faktury",
+  "cospend_notice": "Nové nákupy se účtují v aplikaci Nextcloud Cospend. Stávající faktury se nadále vyřizují ve Fridgoře.",
+  "cospend_open_project": "Otevřít projekt v Cospendu",
   "my_invoices": "Moje faktury",
   "mark_paid": "Zaplaceno",
   "cancel_paid": "Zrušit",

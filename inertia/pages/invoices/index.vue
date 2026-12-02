@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CospendBillingNotice from '~/components/CospendBillingNotice.vue'
 import { useAppPath } from '~/composables/use_app_path'
 import { ref, computed, onMounted } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
@@ -43,6 +44,7 @@ const props = defineProps<{
   invoices: PaginatedInvoices
   filters: { status: string; sortBy: string; sortOrder: string }
   confirmInvoice: { id: number; totalCost: number } | null
+  cospendProjectUrl: string | null
 }>()
 
 const { t } = useI18n()
@@ -162,6 +164,8 @@ function onSort(event: any) {
     <h1 class="mb-6 text-2xl font-bold text-gray-900 dark:text-zinc-100">
       {{ t('invoices.my_invoices') }}
     </h1>
+
+    <CospendBillingNotice v-if="cospendProjectUrl" :projectUrl="cospendProjectUrl" />
 
     <!-- Filter bar -->
     <FilterBar @apply="applyFilters" @clear="clearFilters">
