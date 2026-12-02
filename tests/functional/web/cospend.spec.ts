@@ -122,6 +122,24 @@ test.group('Cospend checkout and invoices', (group) => {
     await selfBill.refresh()
     assert.equal(selfBill.amount, 0)
 
+    const orderUrl = `/orders?cospendBill=${firstBill.reference}`
+    for (const user of [buyer, firstSupplier]) {
+      const breakdown = await client
+        .get(orderUrl)
+        .loginAs(user)
+        .header('X-Inertia', 'true')
+        .header('X-Inertia-Version', '1')
+      breakdown.assertStatus(200)
+      const props = breakdown.body().props
+      assert.equal(props.cospendBill.id, firstBill.id)
+      assert.lengthOf(props.orders.data, 2)
+      assert.equal(props.stats.totalSpend, 1.1)
+    }
+    const outsider = await UserFactory.create()
+    cleanup(() => outsider.delete())
+    const denied = await client.get(orderUrl).loginAs(outsider)
+    denied.assertStatus(404)
+
     const response = await client
       .get('/invoices')
       .loginAs(buyer)

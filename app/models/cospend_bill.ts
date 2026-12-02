@@ -33,6 +33,9 @@ export default class CospendBill extends BaseModel {
   declare firstPurchaseAt: DateTime
 
   @column.dateTime()
+  declare lastActivityAt: DateTime
+
+  @column.dateTime()
   declare nextAttemptAt: DateTime | null
 
   @column()

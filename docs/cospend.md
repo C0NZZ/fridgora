@@ -6,7 +6,7 @@ The bill increases by the actual FIFO price at checkout. Price corrections and o
 
 ## Setup
 
-1. Create a Cospend project. Set its main currency name to the same three-letter currency code as Fridgora's `CURRENCY`, for example `EUR`.
+1. Create a Cospend project. Set its main currency to match Fridgora’s `CURRENCY`. Use the ISO code or the currency name in English, German or Czech. `EUR`, `Euro` and `€` all match `EUR`.
 2. Add each buyer and supplier as a project member linked to their Nextcloud account. Make sure users can open the project if you want them to see their balances.
 3. Set up generic OIDC in Fridgora. Each buyer and supplier needs a linked OIDC identity whose `sub` claim equals their Nextcloud user ID. Fridgora matches the signed-in identity to the linked member by issuer and subject. Use the exact issuer advertised by your OIDC provider. A local-only account needs a matching OIDC identity if it buys or supplies.
 4. Give a Nextcloud account permission to edit the project's bills (Participant or higher) and generate a Nextcloud app password for it.
@@ -21,7 +21,9 @@ COSPEND_APP_PASSWORD=your-nextcloud-app-password
 COSPEND_BILL_PREFIX=fridgora-auto-
 ```
 
-Include the Nextcloud installation path in the URL if it is installed in a subdirectory. Generated bill titles end with the Fridgora supplier ID and buyer ID. Prefix changes apply to new pairs. Keep generated bills and their reference comments in place, and record payments as separate reimbursements.
+Include the Nextcloud installation path in the URL if it is installed in a subdirectory. Generated bill titles end with the Fridgora supplier ID and buyer ID. Prefix changes apply to new pairs. Record payments as separate reimbursements.
+
+The bill date follows the latest purchase, correction or cancellation. The generated comment starts with a stable Fridgora reference for the whole bill. It lists recent orders with the UTC purchase time, product, amount and order ID. Cospend limits the comment to 300 characters. The Fridgora link opens the complete breakdown for the buyer, supplier and administrators. You can also open `/orders?cospendBill=<reference>` with the UUID from the comment. The migration queues existing bills with orders so their comments are refreshed on the next sync.
 
 ## Billing and synchronization
 

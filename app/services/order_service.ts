@@ -299,14 +299,25 @@ export default class OrderService {
     userId: number,
     page: number = 1,
     perPage: number = 20,
-    filters?: { channel?: string; invoiced?: string; sortBy?: string; sortOrder?: string }
+    filters?: {
+      channel?: string
+      invoiced?: string
+      sortBy?: string
+      sortOrder?: string
+      cospendBillId?: number
+    }
   ) {
     const sortByWhitelist = ['createdAt']
     const sortBy = sortByWhitelist.includes(filters?.sortBy ?? '') ? filters!.sortBy! : 'createdAt'
     const sortOrder = filters?.sortOrder === 'asc' ? 'asc' : 'desc'
 
-    const ordersQuery = Order.query()
-      .where('buyerId', userId)
+    const ordersForBuyer = () => {
+      const query = Order.query().where('buyerId', userId)
+      if (filters?.cospendBillId) query.where('cospendBillId', filters.cospendBillId)
+      return query
+    }
+
+    const ordersQuery = ordersForBuyer()
       .preload('delivery', (q) => {
         q.preload('product')
         // Buyers only ever see the supplier's name — never their email, IBAN or keypad ID.
@@ -330,15 +341,13 @@ export default class OrderService {
     const orders = await ordersQuery.paginate(page, perPage)
 
     const buildStatsQuery = () =>
-      Order.query()
-        .where('buyerId', userId)
-        .select(
-          db.rawQuery('COUNT(*)::int as total_orders'),
-          db.rawQuery('COALESCE(SUM(orders.unit_price), 0)::numeric as total_spend'),
-          db.rawQuery(
-            'COALESCE(SUM(CASE WHEN orders.invoice_id IS NULL AND orders.cospend_bill_id IS NULL THEN orders.unit_price ELSE 0 END), 0)::numeric as total_uninvoiced'
-          )
+      ordersForBuyer().select(
+        db.rawQuery('COUNT(*)::int as total_orders'),
+        db.rawQuery('COALESCE(SUM(orders.unit_price), 0)::numeric as total_spend'),
+        db.rawQuery(
+          'COALESCE(SUM(CASE WHEN orders.invoice_id IS NULL AND orders.cospend_bill_id IS NULL THEN orders.unit_price ELSE 0 END), 0)::numeric as total_uninvoiced'
         )
+      )
 
     const applyFiltersToStatsQuery = (query: ReturnType<typeof buildStatsQuery>) => {
       if (filters?.channel) {

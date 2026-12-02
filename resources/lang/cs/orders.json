@@ -1,5 +1,7 @@
 {
   "cospend_billing": "Cospend",
+  "cospend_reference": "Reference Fridgory {reference}",
+  "order_id": "ID objednávky",
   "title": "Objednávky",
   "my_orders": "Moje objednávky",
   "total_orders": "Celkem objednávek",

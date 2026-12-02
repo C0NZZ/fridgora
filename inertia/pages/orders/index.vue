@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { Head } from '@inertiajs/vue3'
+import { Head, Link } from '@inertiajs/vue3'
 import AppLayout from '~/layouts/AppLayout.vue'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import Card from 'primevue/card'
 import Select from 'primevue/select'
 import { useI18n } from '~/composables/use_i18n'
+import { useAppPath } from '~/composables/use_app_path'
 import { formatDate } from '~/composables/use_format_date'
 import { useListFilters } from '~/composables/use_list_filters'
 import FilterBar from '~/components/FilterBar.vue'
@@ -40,6 +41,7 @@ interface PaginatedOrders {
 
 const props = defineProps<{
   orders: PaginatedOrders
+  cospendBill: { id: number; title: string; reference: string } | null
   stats: {
     totalOrders: number
     totalSpend: number
@@ -53,6 +55,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const appPath = useAppPath()
 const ALL = '__all__'
 
 const filterChannel = ref(props.filters.channel || ALL)
@@ -77,6 +80,7 @@ const invoicedOptions = [
 
 function buildFilterParams() {
   return {
+    cospendBill: props.cospendBill?.id,
     channel: filterChannel.value === ALL ? undefined : filterChannel.value,
     invoiced: filterInvoiced.value === ALL ? undefined : filterInvoiced.value,
     sortBy: filterSortBy.value || undefined,
@@ -116,8 +120,11 @@ function channelLabel(channel: string) {
     <Head :title="t('orders.title')" />
 
     <h1 class="mb-6 text-2xl font-bold text-gray-900 dark:text-zinc-100">
-      {{ t('orders.my_orders') }}
+      {{ cospendBill?.title ?? t('orders.my_orders') }}
     </h1>
+    <p v-if="cospendBill" class="mb-4 text-sm text-gray-600 dark:text-zinc-400">
+      {{ t('orders.cospend_reference', { reference: cospendBill.reference }) }}
+    </p>
 
     <!-- Stats cards -->
     <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -251,6 +258,13 @@ function channelLabel(channel: string) {
           {{ formatDate(data.createdAt) }}
         </template>
       </Column>
+      <Column
+        v-if="cospendBill"
+        field="id"
+        :header="t('orders.order_id')"
+        headerClass="sbf-col-tight"
+        bodyClass="sbf-col-tight"
+      />
       <Column :header="t('common.product')">
         <template #body="{ data }">
           {{ data.delivery?.product?.displayName ?? '—' }}
@@ -284,6 +298,12 @@ function channelLabel(channel: string) {
             severity="success"
             class="text-xs"
           />
+          <Link
+            v-else-if="data.cospendBillId && !cospendBill"
+            :href="appPath(`/orders?cospendBill=${data.cospendBillId}`)"
+          >
+            <Tag :value="t('orders.cospend_billing')" severity="info" class="text-xs" />
+          </Link>
           <Tag
             v-else-if="data.cospendBillId"
             :value="t('orders.cospend_billing')"

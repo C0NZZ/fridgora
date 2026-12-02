@@ -15,6 +15,20 @@ export function normalizeCurrencyCode(value: string | undefined | null): string 
   return ISO_4217_CODE_REGEX.test(code) ? code : DEFAULT_CURRENCY_CODE
 }
 
+const currencyNames = ['en', 'de', 'cs'].map(
+  (locale) => new Intl.DisplayNames(locale, { type: 'currency', fallback: 'none' })
+)
+
+export function matchesCurrencyName(name: string | null | undefined, code: string): boolean {
+  const value = name?.trim().toUpperCase()
+  if (!value) return false
+  return (
+    value === code ||
+    (code === 'EUR' && value === '€') ||
+    currencyNames.some((names) => names.of(code)?.toUpperCase() === value)
+  )
+}
+
 export function resolveCurrencyDisplay(code: string, locale: string): string {
   const safeCode = normalizeCurrencyCode(code)
   const safeLocale = normalizeLocale(locale)

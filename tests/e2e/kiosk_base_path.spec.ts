@@ -63,6 +63,11 @@ test('signs in, buys a basket and logs out under a nested mount', async ({ page 
   await fillLoginForm(page, 'customer@localhost', 'customer123')
   await expect(page).toHaveURL(`${MOUNTED_APP_URL}/shop`)
   await page.goto(`${MOUNTED_APP_URL}/orders`)
+  const breakdown = page.getByRole('row').getByRole('link', { name: 'Cospend', exact: true })
+  await breakdown.click()
+  await expect(page).toHaveURL(/[?&]cospendBill=\d+/)
+  await expect(page.getByRole('heading', { name: /^fridgora-auto-/ })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'ID objednávky' })).toBeVisible()
   await expect(page.getByRole('row').getByText('Cospend', { exact: true })).toBeVisible()
 
   expect(rootRequests).toEqual([])

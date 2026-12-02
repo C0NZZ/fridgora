@@ -1,5 +1,7 @@
 {
   "cospend_billing": "Cospend",
+  "cospend_reference": "Fridgora reference {reference}",
+  "order_id": "Order ID",
   "title": "Orders",
   "my_orders": "My orders",
   "total_orders": "Total orders",

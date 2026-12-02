@@ -4,6 +4,10 @@ import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import logger from '@adonisjs/core/services/logger'
 import CospendBill from '#models/cospend_bill'
+import Order from '#models/order'
+import { publicAppUrl } from '#config/base_path'
+import { cospendComment } from '#services/cospend_comment'
+import { matchesCurrencyName } from '#services/currency_service'
 import UserAuthIdentity from '#models/user_auth_identity'
 import type { CospendConfig } from '#config/cospend'
 import { oidcIdentityKey } from '#services/oidc_identity_key'
@@ -22,6 +26,7 @@ interface RemoteBill {
   amount: number
   what: string
   comment: string
+  timestamp: number
   deleted: number
 }
 
@@ -69,12 +74,16 @@ export default class CospendService {
           currency: this.config.currency,
           amount,
           first_purchase_at: now,
+          last_activity_at: now,
           next_attempt_at: now,
         })
         .onConflict(['target', 'supplier_id', 'buyer_id'])
         .merge({
           amount: trx.raw('cospend_bills.amount + EXCLUDED.amount'),
           revision: trx.raw('cospend_bills.revision + 1'),
+          last_activity_at: trx.raw(
+            'GREATEST(cospend_bills.last_activity_at, EXCLUDED.last_activity_at)'
+          ),
           next_attempt_at: trx.raw(
             'COALESCE(cospend_bills.next_attempt_at, EXCLUDED.next_attempt_at)'
           ),
@@ -105,6 +114,7 @@ export default class CospendService {
         .update({
           amount: trx.raw('amount + ?', [delta]),
           revision: trx.raw('revision + 1'),
+          last_activity_at: trx.raw('GREATEST(last_activity_at, clock_timestamp())'),
           next_attempt_at: trx.raw('COALESCE(next_attempt_at, CURRENT_TIMESTAMP)'),
         })
     }
@@ -121,7 +131,7 @@ export default class CospendService {
     if (due.length === 0) return
 
     const project = await this.request<{ currencyname: string; members: CospendMember[] }>('')
-    if (project.currencyname?.trim().toUpperCase() !== this.config.currency) {
+    if (!matchesCurrencyName(project.currencyname, this.config.currency)) {
       throw new Error(`Set the Cospend project currency to ${this.config.currency}`)
     }
 
@@ -145,7 +155,29 @@ export default class CospendService {
           .where('id', id)
           .where('revision', bill.revision)
         try {
-          const remoteBillId = await this.syncBill(bill, project.members, trx)
+          const purchases = await Order.query({ client: trx })
+            .where('cospendBillId', id)
+            .preload('delivery', (query) => query.preload('product'))
+            .orderBy('createdAt', 'desc')
+            .orderBy('id', 'desc')
+            .paginate(1, 10)
+          // Checkout and corrections bump the revision with the order changes.
+          if (!(await unchanged.clone().first())) return
+          const reference = `Fridgora reference: ${bill.reference}`
+          const lines = purchases.all().map((order) => {
+            const date = order.createdAt.toUTC().toFormat("yyyy-MM-dd HH:mm'Z'")
+            const name = order.delivery.product.displayName.replace(/\s+/g, ' ').trim()
+            const characters = Array.from(name)
+            const product = characters.length > 50 ? `${characters.slice(0, 49).join('')}…` : name
+            return `${date} · ${product} · ${order.unitPrice.toFixed(2)} ${bill.currency} · #${order.id}`
+          })
+          const comment = cospendComment(
+            reference,
+            `${publicAppUrl()}/orders?cospendBill=${bill.id}`,
+            lines,
+            purchases.total
+          )
+          const remoteBillId = await this.syncBill(bill, project.members, trx, reference, comment)
           await unchanged.update({ attempts: 0, nextAttemptAt: null, remoteBillId })
         } catch (error) {
           const attempts = bill.attempts + 1
@@ -164,13 +196,15 @@ export default class CospendService {
   private async syncBill(
     bill: CospendBill,
     members: CospendMember[],
-    trx: TransactionClientContract
+    trx: TransactionClientContract,
+    reference: string,
+    comment: string
   ) {
     if (bill.currency !== this.config.currency) {
       throw new Error(`The Cospend bill was recorded in ${bill.currency}`)
     }
-    const comment = `Fridgora reference: ${bill.reference}`
-    const existing = await this.findBill(bill, comment)
+    const timestamp = Math.floor(bill.lastActivityAt.toSeconds())
+    const existing = await this.findBill(bill, reference)
     if (!existing && bill.amount === 0) return null
 
     const identities = await UserAuthIdentity.query({ client: trx })
@@ -204,8 +238,18 @@ export default class CospendService {
       ) {
         throw new Error('Cospend bill participants have changed')
       }
-      if (existing.amount !== bill.amount || existing.deleted !== 0) {
-        await this.request(`/bills/${existing.id}`, 'PUT', { amount: bill.amount, deleted: 0 })
+      if (
+        existing.amount !== bill.amount ||
+        existing.deleted !== 0 ||
+        existing.timestamp !== timestamp ||
+        existing.comment !== comment
+      ) {
+        await this.request(`/bills/${existing.id}`, 'PUT', {
+          amount: bill.amount,
+          timestamp,
+          comment,
+          deleted: 0,
+        })
       }
       return existing.id
     }
@@ -216,18 +260,18 @@ export default class CospendService {
       payer,
       payedFor: String(buyer),
       amount: bill.amount,
-      timestamp: Math.floor(bill.firstPurchaseAt.toSeconds()),
+      timestamp,
       repeat: 'n',
     })
     if (!Number.isInteger(id) || id < 1) throw new Error('Cospend did not return a bill ID')
     return id
   }
 
-  private async findBill(bill: CospendBill, comment: string) {
+  private async findBill(bill: CospendBill, reference: string) {
     if (bill.remoteBillId !== null) {
       try {
         const existing = await this.request<RemoteBill>(`/bills/${bill.remoteBillId}`)
-        if (existing.comment !== comment || existing.what !== bill.title) {
+        if (existing.comment.split(/\r?\n/, 1)[0] !== reference || existing.what !== bill.title) {
           throw new Error('Cospend bill title or reference changed')
         }
         return existing
@@ -240,7 +284,7 @@ export default class CospendService {
     const { bills } = await this.request<{ bills: RemoteBill[] }>(
       `/bills?limit=100&searchTerm=${bill.reference}`
     )
-    const matching = bills.filter((remote) => remote.comment === comment)
+    const matching = bills.filter((remote) => remote.comment.split(/\r?\n/, 1)[0] === reference)
     if (matching.length > 1 || matching.some((remote) => remote.what !== bill.title)) {
       throw new Error('Cospend bill reference has been duplicated or renamed')
     }
