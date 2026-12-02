@@ -56,14 +56,13 @@ test.group('API Products', (group) => {
     assert.isArray(response.body().data[0].allergens)
   })
 
-  test('get product by barcode', async ({ client, assert }) => {
+  test('get an uncategorized product by barcode', async ({ client, assert }) => {
     const user = await UserFactory.create()
     const token = await User.accessTokens.create(user, ['*'])
 
-    const category = await CategoryFactory.create()
     const supplier = await UserFactory.apply('supplier').create()
     const product = await ProductFactory.merge({
-      categoryId: category.id,
+      categoryId: null,
       barcode: 'SCAN001',
     }).create()
     await DeliveryFactory.merge({
@@ -79,6 +78,7 @@ test.group('API Products', (group) => {
 
     response.assertStatus(200)
     assert.equal(response.body().data.barcode, 'SCAN001')
+    assert.isNull(response.body().data.category)
     assert.equal(response.body().data.stockSum, 3)
     assert.isArray(response.body().data.allergens)
   })

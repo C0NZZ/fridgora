@@ -20,7 +20,7 @@ export interface ProductItem {
   isRecommended: boolean
   recommendationRank: number
   barcode: string | null
-  category: { name: string; color: string }
+  category: { name: string; color: string } | null
 }
 
 const props = defineProps<{
@@ -41,7 +41,7 @@ const categories = computed(() => {
   const seen = new Set<string>()
   const cats: Array<{ name: string; color: string }> = []
   for (const p of props.products) {
-    if (!seen.has(p.category.name)) {
+    if (p.category && !seen.has(p.category.name)) {
       seen.add(p.category.name)
       cats.push(p.category)
     }
@@ -62,7 +62,7 @@ const sortedProducts = computed(() => {
 
 const filteredProducts = computed(() => {
   if (!filterCategory.value) return sortedProducts.value
-  return sortedProducts.value.filter((p) => p.category.name === filterCategory.value)
+  return sortedProducts.value.filter((p) => p.category?.name === filterCategory.value)
 })
 
 function glowStyle(product: ProductItem): Record<string, string> {
@@ -128,7 +128,7 @@ function glowStyle(product: ProductItem): Record<string, string> {
                     : 'border-gray-700/50 bg-gray-800/60 hover:border-gray-600'
           "
           :style="{
-            borderBottom: `3px solid ${product.category.color}`,
+            borderBottom: product.category ? `3px solid ${product.category.color}` : undefined,
             ...glowStyle(product),
           }"
           @click="product.remainingStock > 0 && emit('addProduct', product)"

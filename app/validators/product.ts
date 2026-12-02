@@ -49,8 +49,8 @@ function parseAllergenIds() {
 export const createProductValidator = vine.compile(
   vine.object({
     displayName: vine.string().trim().minLength(1).maxLength(255),
-    description: vine.string().trim().maxLength(1000),
-    categoryId: vine.number().positive(),
+    description: vine.string().trim().maxLength(1000).nullable().optional(),
+    categoryId: vine.number().withoutDecimals().positive().nullable().optional(),
     barcode: vine.string().trim().maxLength(100).optional(),
     image: vine.file({ size: '5mb', extnames: ['jpg', 'jpeg', 'png', 'webp'] }),
     allergenIds: parseAllergenIds(),
@@ -61,8 +61,8 @@ export const createProductValidator = vine.compile(
 export const updateProductValidator = vine.compile(
   vine.object({
     displayName: vine.string().trim().minLength(1).maxLength(255),
-    description: vine.string().trim().maxLength(1000),
-    categoryId: vine.number().positive(),
+    description: vine.string().trim().maxLength(1000).nullable().optional(),
+    categoryId: vine.number().withoutDecimals().positive().nullable().optional(),
     barcode: vine.string().trim().maxLength(100).optional(),
     image: vine.file({ size: '5mb', extnames: ['jpg', 'jpeg', 'png', 'webp'] }).optional(),
     allergenIds: parseAllergenIds(),

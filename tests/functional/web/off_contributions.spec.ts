@@ -151,7 +151,6 @@ test.group('Web Supplier - contributing to Open Food Facts', (group) => {
       .withCsrfToken()
       .field('displayName', product.displayName)
       .field('description', 'Popis')
-      .field('categoryId', product.categoryId)
       .field('barcode', EAN)
       .field('allergenIds', JSON.stringify([]))
       .field('offContribute', '1')

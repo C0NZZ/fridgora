@@ -724,9 +724,11 @@ test.group('Web Supplier - product allergens', (group) => {
       'base64'
     )
 
-  test('allergens picked in the create form are actually stored', async ({ client, assert }) => {
+  test('creates a product with allergens and no description or category', async ({
+    client,
+    assert,
+  }) => {
     const supplier = await UserFactory.apply('supplier').create()
-    const category = await CategoryFactory.create()
     const gluten = await Allergen.create({ name: 'Lepek', isDisabled: false })
     const milk = await Allergen.create({ name: 'Mléko', isDisabled: false })
 
@@ -736,8 +738,6 @@ test.group('Web Supplier - product allergens', (group) => {
       .loginAs(supplier)
       .withCsrfToken()
       .field('displayName', 'Sušenka')
-      .field('description', 'Obsahuje alergeny')
-      .field('categoryId', category.id)
       .field('allergenIds[0]', String(gluten.id))
       .field('allergenIds[1]', String(milk.id))
       .file('image', pngImage(), { filename: 'cookie.png', contentType: 'image/png' })
@@ -747,6 +747,8 @@ test.group('Web Supplier - product allergens', (group) => {
 
     const productId = Number(response.header('location')!.match(/preselect=(\d+)/)![1])
     const product = await Product.findOrFail(productId)
+    assert.equal(product.description, '')
+    assert.isNull(product.categoryId)
     await product.load('allergens')
     assert.deepEqual(
       product.allergens.map((a) => a.id).sort((a, b) => a - b),
@@ -754,7 +756,10 @@ test.group('Web Supplier - product allergens', (group) => {
     )
   })
 
-  test('editing a product can add and then clear its allergens', async ({ client, assert }) => {
+  test('editing a product can clear its description, category, and allergens', async ({
+    client,
+    assert,
+  }) => {
     const supplier = await UserFactory.apply('supplier').create()
     const category = await CategoryFactory.create()
     const nuts = await Allergen.create({ name: 'Orechy', isDisabled: false })
@@ -784,12 +789,15 @@ test.group('Web Supplier - product allergens', (group) => {
       .loginAs(supplier)
       .withCsrfToken()
       .field('displayName', product.displayName)
-      .field('description', 'Bez orechu')
-      .field('categoryId', category.id)
+      .field('description', '')
+      .field('categoryId', '')
       .field('allergenIds', JSON.stringify([]))
       .redirects(0)
 
     cleared.assertStatus(302)
+    await product.refresh()
+    assert.equal(product.description, '')
+    assert.isNull(product.categoryId)
     await product.load('allergens')
     assert.lengthOf(product.allergens, 0)
   })

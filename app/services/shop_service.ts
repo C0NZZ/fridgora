@@ -21,7 +21,7 @@ interface ProductRow {
     id: number
     name: string
     color: string
-  }
+  } | null
   allergens: Array<{ id: number; name: string }>
   stockSum: number
   isFavorite: boolean
@@ -64,8 +64,10 @@ export default class ShopService {
       .preload('deliveries', (q) => {
         q.where('amountLeft', '>', 0).orderBy('createdAt', 'asc').orderBy('id', 'asc')
       })
-      .whereHas('category', (q) => {
-        q.where('isDisabled', false)
+      .where((q) => {
+        q.whereNull('categoryId').orWhereHas('category', (category) => {
+          category.where('isDisabled', false)
+        })
       })
       .orderBy('displayName', 'asc')
 
@@ -88,11 +90,9 @@ export default class ShopService {
       description: product.description,
       imagePath: normalizeImagePath(product.imagePath),
       barcode: product.barcode,
-      category: {
-        id: product.category.id,
-        name: product.category.name,
-        color: product.category.color,
-      },
+      category: product.category
+        ? { id: product.category.id, name: product.category.name, color: product.category.color }
+        : null,
       allergens: product.allergens.map((a) => ({ id: a.id, name: a.name })),
       stockSum,
       isFavorite: favoriteIds.includes(product.id),

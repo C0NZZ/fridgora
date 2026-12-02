@@ -18,7 +18,7 @@ interface ShopProduct {
   displayName: string
   description: string | null
   imagePath: string | null
-  category: { id: number; name: string; color: string }
+  category: { id: number; name: string; color: string } | null
   allergens: { id: number; name: string }[]
   stockSum: number
   price: number | null
@@ -65,7 +65,7 @@ let observer: IntersectionObserver | null = null
 const filteredProducts = computed(() => {
   const excludeIds = excludedAllergenIds.value
   return props.products.filter((p) => {
-    if (selectedCategory.value !== ALL && p.category.id !== selectedCategory.value) return false
+    if (selectedCategory.value !== ALL && p.category?.id !== selectedCategory.value) return false
     if (showFavoritesOnly.value && !p.isFavorite) return false
     if (excludeIds.length > 0 && p.allergens.some((a) => excludeIds.includes(a.id))) return false
     if (search.value) {
@@ -323,7 +323,11 @@ function categoryButtonStyle(isSelected: boolean, color?: string): Record<string
           <div class="relative">
             <div
               class="sbf-img-zoom flex h-48 items-center justify-center bg-gray-100 p-2 dark:bg-zinc-800"
-              :style="{ borderBottom: `4px solid ${product.category.color}` }"
+              :style="
+                product.category
+                  ? { borderBottom: `4px solid ${product.category.color}` }
+                  : undefined
+              "
             >
               <img
                 v-if="product.imagePath"
@@ -335,7 +339,7 @@ function categoryButtonStyle(isSelected: boolean, color?: string): Record<string
               <span v-else class="pi pi-image text-4xl text-gray-300" />
             </div>
             <!-- Badge centered on the image/body border line (bottom-px = border center) -->
-            <div class="absolute bottom-0.5 left-4 z-10 translate-y-1/2">
+            <div v-if="product.category" class="absolute bottom-0.5 left-4 z-10 translate-y-1/2">
               <span
                 class="sbf-category-badge inline-block px-4 py-1.5 text-xs font-semibold text-white"
                 :style="{ backgroundColor: product.category.color }"

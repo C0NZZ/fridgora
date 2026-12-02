@@ -60,7 +60,7 @@ export default class ProductsController {
         keypadId: product.keypadId,
         displayName: product.displayName,
         barcode: product.barcode,
-        category: product.category.name,
+        category: product.category?.name ?? null,
         allergens: product.allergens.map((a) => ({ id: a.id, name: a.name })),
         stockSum,
         price: nextLot?.price ?? null,

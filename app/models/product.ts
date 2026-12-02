@@ -23,7 +23,7 @@ export default class Product extends BaseModel {
   declare imagePath: string | null
 
   @column()
-  declare categoryId: number
+  declare categoryId: number | null
 
   @column()
   declare barcode: string | null

@@ -24,7 +24,7 @@ interface FeaturedProduct {
   imagePath: string | null
   price: number | null
   stockSum: number
-  category: { name: string; color: string }
+  category: { name: string; color: string } | null
 }
 
 interface ServerProduct {
@@ -45,7 +45,7 @@ interface ServerProduct {
   isRecommended?: boolean
   recommendationRank?: number
   barcode: string | null
-  category: { name: string; color: string }
+  category: { name: string; color: string } | null
 }
 
 const props = defineProps<{

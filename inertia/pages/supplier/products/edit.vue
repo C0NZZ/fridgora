@@ -39,7 +39,7 @@ interface ProductData {
   description: string | null
   imagePath: string | null
   barcode: string | null
-  categoryId: number
+  categoryId: number | null
   allergenIds: number[]
   offShared: boolean
 }
@@ -123,13 +123,11 @@ const clientErrors = computed(() => ({
     : validation.displayNameTooLong.value
       ? t('supplier.products_validation_name_max')
       : '',
-  description: validation.descriptionMissing.value
-    ? t('supplier.products_validation_description_required')
-    : validation.descriptionTooLong.value
-      ? t('supplier.products_validation_description_max')
-      : '',
-  categoryId: validation.categoryMissing.value
-    ? t('supplier.products_validation_category_required')
+  description: validation.descriptionTooLong.value
+    ? t('supplier.products_validation_description_max')
+    : '',
+  categoryId: validation.categoryInvalid.value
+    ? t('supplier.products_validation_category_invalid')
     : '',
   barcode: validation.barcodeTooLong.value ? t('supplier.products_validation_barcode_max') : '',
 }))
@@ -301,7 +299,7 @@ useInitialFocus(() => document.getElementById('edit-product-name'))
                 <label
                   for="edit-product-description"
                   class="block text-sm text-gray-700 dark:text-zinc-300"
-                  >{{ t('supplier.products_description_label') }} *</label
+                  >{{ t('supplier.products_description_label') }}</label
                 >
                 <Button
                   v-if="aiSuggestions"
@@ -341,9 +339,9 @@ useInitialFocus(() => document.getElementById('edit-product-name'))
 
             <div class="grid gap-5 sm:grid-cols-2">
               <div>
-                <label class="mb-1 block text-sm text-gray-700 dark:text-zinc-300"
-                  >{{ t('supplier.products_category_label') }} *</label
-                >
+                <label class="mb-1 block text-sm text-gray-700 dark:text-zinc-300">{{
+                  t('supplier.products_category_label')
+                }}</label>
                 <Select
                   ref="categorySelect"
                   inputId="edit-product-category"
@@ -351,6 +349,7 @@ useInitialFocus(() => document.getElementById('edit-product-name'))
                   :options="categories"
                   optionLabel="name"
                   optionValue="id"
+                  showClear
                   :placeholder="t('supplier.products_category_placeholder')"
                   class="w-full"
                   :invalid="!!fieldError('categoryId')"

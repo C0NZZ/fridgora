@@ -28,7 +28,7 @@ interface ProductItem {
   stockSum: number
   isFavorite: boolean
   isRecommended?: boolean
-  category: { name: string; color: string }
+  category: { name: string; color: string } | null
 }
 
 interface CustomerInfo {
@@ -101,7 +101,9 @@ function purchaseProduct(product: ProductItem) {
         >
           <Card
             class="h-full transition-all hover:scale-105"
-            :style="{ borderBottom: `4px solid ${product.category.color}` }"
+            :style="
+              product.category ? { borderBottom: `4px solid ${product.category.color}` } : undefined
+            "
           >
             <template #content>
               <div class="relative text-center">
@@ -191,7 +193,9 @@ function purchaseProduct(product: ProductItem) {
         >
           <Card
             class="h-full transition-all hover:scale-105"
-            :style="{ borderBottom: `4px solid ${product.category.color}` }"
+            :style="
+              product.category ? { borderBottom: `4px solid ${product.category.color}` } : undefined
+            "
           >
             <template #content>
               <div class="relative text-center">

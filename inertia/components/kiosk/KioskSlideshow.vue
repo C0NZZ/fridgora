@@ -8,7 +8,7 @@ interface ProductItem {
   imagePath: string | null
   price: number | null
   stockSum: number
-  category: { name: string; color: string }
+  category: { name: string; color: string } | null
 }
 
 const props = defineProps<{
@@ -83,8 +83,10 @@ onUnmounted(() => {
           v-for="(p, i) in products"
           :key="i"
           class="h-2 rounded-full transition-all duration-500"
-          :class="i === currentIndex ? 'w-8' : 'w-2 bg-gray-600'"
-          :style="i === currentIndex ? { backgroundColor: p.category.color } : {}"
+          :class="i === currentIndex ? 'w-8 bg-gray-300' : 'w-2 bg-gray-600'"
+          :style="
+            i === currentIndex && p.category ? { backgroundColor: p.category.color } : undefined
+          "
         />
       </div>
     </template>

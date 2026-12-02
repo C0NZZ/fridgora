@@ -41,6 +41,28 @@ test.group('ShopService', (group) => {
     assert.equal(products[0].price, 10)
   })
 
+  test('uncategorized stock is visible in both shop and kiosk catalogs', async ({ assert }) => {
+    const supplier = await UserFactory.apply('supplier').create()
+    const product = await ProductFactory.merge({ categoryId: null }).create()
+    const delivery = await DeliveryFactory.merge({
+      supplierId: supplier.id,
+      productId: product.id,
+      amountLeft: 3,
+      price: 10,
+    }).create()
+
+    const [shop, kiosk] = await Promise.all([
+      shopService.getProducts(),
+      shopService.getKioskProducts(),
+    ])
+    for (const products of [shop, kiosk]) {
+      assert.lengthOf(products, 1)
+      assert.equal(products[0].id, product.id)
+      assert.isNull(products[0].category)
+      assert.equal(products[0].deliveryId, delivery.id)
+    }
+  })
+
   test('getProducts excludes out-of-stock products by default', async ({ assert }) => {
     const category = await CategoryFactory.create()
     const supplier = await UserFactory.apply('supplier').create()

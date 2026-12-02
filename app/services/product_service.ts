@@ -12,8 +12,8 @@ export default class ProductService {
    */
   async createProduct(data: {
     displayName: string
-    description: string
-    categoryId: number
+    description?: string | null
+    categoryId?: number | null
     barcode?: string | null
     image: MultipartFile
     allergenIds?: number[]
@@ -27,9 +27,9 @@ export default class ProductService {
         {
           keypadId: nextKeypadId,
           displayName: data.displayName,
-          description: data.description,
+          description: data.description ?? '',
           imagePath,
-          categoryId: data.categoryId,
+          categoryId: data.categoryId ?? null,
           barcode: data.barcode || null,
         },
         { client: trx }
@@ -51,8 +51,8 @@ export default class ProductService {
     productId: number,
     data: {
       displayName: string
-      description: string
-      categoryId: number
+      description?: string | null
+      categoryId?: number | null
       barcode?: string | null
       image?: MultipartFile | null
       allergenIds?: number[]
@@ -61,8 +61,8 @@ export default class ProductService {
     const product = await Product.findOrFail(productId)
 
     product.displayName = data.displayName
-    product.description = data.description
-    product.categoryId = data.categoryId
+    if (data.description !== undefined) product.description = data.description ?? ''
+    if (data.categoryId !== undefined) product.categoryId = data.categoryId
     product.barcode = data.barcode || null
 
     if (data.image) {
@@ -98,8 +98,8 @@ export default class ProductService {
     }
     if (before.categoryId !== after.categoryId) {
       changes.category = {
-        from: before.category?.name ?? `#${before.categoryId}`,
-        to: after.category?.name ?? `#${after.categoryId}`,
+        from: before.category?.name ?? '—',
+        to: after.category?.name ?? '—',
       }
     }
     if (before.imagePath !== after.imagePath) {

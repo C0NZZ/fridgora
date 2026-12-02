@@ -64,7 +64,7 @@ export interface Product {
   description: string | null
   imagePath: string | null
   barcode: string | null
-  categoryId: number
+  categoryId: number | null
   category?: Category
 }
 

@@ -13,16 +13,13 @@ test.describe('Supplier products flow', () => {
     await expect(page.getByText('Název produktu může mít maximálně 255 znaků.')).toBeVisible()
     await expect(createButton).toBeDisabled()
 
-    await page.locator('#product-name').fill(`E2E Validace ${Date.now()}`)
-    await page.locator('#product-description').fill('E2E popis produktu')
+    const name = `E2E Validace ${Date.now()}`
+    await page.locator('#product-name').fill(name)
 
     await page.locator('#product-barcode').fill('1'.repeat(101))
     await expect(page.getByText('Čárový kód může mít maximálně 100 znaků.')).toBeVisible()
     await expect(createButton).toBeDisabled()
     await page.locator('#product-barcode').fill('')
-
-    await page.getByRole('combobox').first().click()
-    await page.getByRole('option', { name: 'Nealko' }).click()
 
     await page.locator('input[type="file"]').setInputFiles({
       name: 'e2e-validation.png',
@@ -34,6 +31,17 @@ test.describe('Supplier products flow', () => {
     })
 
     await expect(createButton).toBeEnabled()
+    await createButton.click()
+    await expect(page).toHaveURL(/\/supplier\/stock\?preselect=\d+/)
+    await page.getByPlaceholder('ks').fill('2')
+    await page.keyboard.press('Enter')
+    await page.getByPlaceholder('Kč').fill('25')
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('Naskladněno 2 ks za 25 Kč/ks.')).toBeVisible()
+
+    await page.goto('/shop')
+    await page.getByPlaceholder('Hledat...').fill(name)
+    await expect(page.getByText(name, { exact: true })).toBeVisible()
   })
 
   test('edit product form enforces client-side validation', async ({ page }) => {
@@ -81,6 +89,8 @@ test.describe('Supplier products flow', () => {
 
     await page.goto(`/supplier/products/${productId}/edit`)
     await page.locator('#edit-product-name').fill(renamedTo)
+    await page.locator('#edit-product-description').fill('')
+    await page.locator('.p-select:has(#edit-product-category) .p-select-clear-icon').click()
     await page.getByRole('button', { name: 'Uložit změny' }).click()
 
     await expect(page).toHaveURL(/\/supplier\/stock$/)
@@ -89,6 +99,8 @@ test.describe('Supplier products flow', () => {
     // The change must really be persisted, not just flashed.
     await page.goto(`/supplier/products/${productId}/edit`)
     await expect(page.locator('#edit-product-name')).toHaveValue(renamedTo)
+    await expect(page.locator('#edit-product-description')).toHaveValue('')
+    await expect(page.locator('#edit-product-category')).toContainText('Vyberte kategorii')
   })
 
   test('supplier products category tags keep white text color', async ({ page }) => {

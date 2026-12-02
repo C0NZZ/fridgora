@@ -30,7 +30,7 @@ export interface ProductResponse {
   description: string | null
   imagePath: string | null
   barcode: string | null
-  category: CategoryRef
+  category: CategoryRef | null
   allergens: AllergenRef[]
   stockSum: number
   isFavorite: boolean
@@ -48,7 +48,7 @@ export interface ProductBarcodeDetail {
   keypadId: number
   displayName: string
   barcode: string | null
-  category: string
+  category: string | null
   allergens: AllergenRef[]
   stockSum: number
   price: number | null

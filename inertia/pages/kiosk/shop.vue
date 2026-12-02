@@ -32,7 +32,7 @@ interface ProductItem {
   isFavorite: boolean
   isRecommended: boolean
   recommendationRank: number
-  category: { name: string; color: string }
+  category: { name: string; color: string } | null
 }
 
 const props = defineProps<{

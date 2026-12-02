@@ -43,7 +43,7 @@ export function registerCustomerTools(server: McpServer, user: User) {
             productId: p.id,
             displayName: p.displayName,
             description: p.description,
-            category: p.category.name,
+            category: p.category?.name ?? null,
             allergens: p.allergens.map((a) => a.name),
             stockSum: p.stockSum,
             price: p.price,

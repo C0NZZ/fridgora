@@ -29,9 +29,8 @@ test.describe('Product image tile', () => {
     await loginAs(page, 'supplier')
     await page.goto('/supplier/products/new')
     await expect(page.getByTestId('product-form-missing')).toHaveText(
-      'Doplňte: Název produktu, Popis, Kategorie, Obrázek'
+      'Doplňte: Název produktu, Obrázek'
     )
-    await expect(page.getByText('Popis produktu je povinný.')).toHaveCount(0)
     await expect(page.locator('#product-barcode')).toBeFocused()
   })
 
@@ -246,11 +245,11 @@ test.describe('Barcode lookup', () => {
 })
 
 test.describe('Kiosk product images', () => {
-  test('the kiosk shows the whole product instead of cropping it square', async ({ page }) => {
+  test('the kiosk shows an uncategorized product image without cropping', async ({ page }) => {
     const name = `E2E Kiosk obrázek ${Date.now()}`
     await loginAs(page, 'supplier')
     await page.goto('/supplier/products/new')
-    await fillRequiredFields(page, name)
+    await page.locator('#product-name').fill(name)
     await page.locator('input[type="file"]').setInputFiles({
       name: 'kiosk.png',
       mimeType: 'image/png',
@@ -265,6 +264,13 @@ test.describe('Kiosk product images', () => {
     await expect(page.getByText('Naskladněno 2 ks za 25 Kč/ks.')).toBeVisible()
 
     await loginAs(page, 'kiosk')
+    await page.goto('/kiosk')
+    await expect(page.getByRole('button', { name: '1', exact: true })).toBeVisible()
+    await page.keyboard.type('89992')
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('Košík', { exact: true })).toBeVisible()
+    await expect(page.getByRole('img', { name })).toBeVisible()
+
     await page.goto('/kiosk/shop?keypadId=89992')
     const image = page.getByRole('img', { name })
     await expect(image).toBeVisible()
